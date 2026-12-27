@@ -17,7 +17,7 @@ class StoreCargaCombustibleRequest extends FormRequest
         return [
             'fecha_carga' => ['required', 'date'],
             'litros' => ['required', 'numeric', 'gt:0'],
-            'costo_total' => ['nullable', 'numeric', 'min:0'],
+            'costo_total' => ['required', 'numeric', 'min:0'],
             'horometro_registro' => ['required', 'numeric', 'min:0'],
             'observaciones' => ['nullable', 'string'],
         ];

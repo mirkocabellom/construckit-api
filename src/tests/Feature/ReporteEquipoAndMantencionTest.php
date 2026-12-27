@@ -75,6 +75,10 @@ class ReporteEquipoAndMantencionTest extends TestCase
         $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/mantenciones", [
             'tipo' => 'preventiva',
             'estado' => 'en_proceso',
+            'horometro_programado' => 150,
+            'fecha_programada' => '2026-12-28 09:00:00',
+            'costo' => 20000,
+            'detalle' => 'Revisión preventiva',
             'horometro_realizado' => 99,
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('horometro_realizado');
@@ -92,6 +96,10 @@ class ReporteEquipoAndMantencionTest extends TestCase
         $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/mantenciones", [
             'tipo' => 'preventiva',
             'estado' => 'en_proceso',
+            'horometro_programado' => 150,
+            'fecha_programada' => '2026-12-28 09:00:00',
+            'costo' => 20000,
+            'detalle' => 'Revisión preventiva',
             'horometro_realizado' => 125,
         ])->assertCreated()
             ->assertJsonPath('data.horometro_realizado', 125);
@@ -129,6 +137,28 @@ class ReporteEquipoAndMantencionTest extends TestCase
             ->assertJsonFragment(['id' => $requiereDesdeCero->id])
             ->assertJsonFragment(['id' => $requiereDesdeUltima->id])
             ->assertJsonMissing(['codigo' => 'PREV-1250']);
+    }
+
+    public function test_fuel_and_manual_maintenance_require_their_clp_amounts(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('feature-test')->plainTextToken;
+        $equipo = Equipo::factory()->create();
+
+        $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/cargas-combustible", [
+            'fecha_carga' => '2026-12-20 08:00:00',
+            'litros' => 100,
+            'horometro_registro' => 1000,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('costo_total');
+
+        $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/mantenciones", [
+            'tipo' => 'correctiva',
+            'horometro_programado' => 1000,
+            'fecha_programada' => '2026-12-20 08:00:00',
+            'detalle' => 'Cambio de filtro',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('costo');
     }
 
     private function createFuelLoad(

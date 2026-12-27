@@ -59,6 +59,7 @@ class CargaCombustibleControllerTest extends TestCase
         $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/cargas-combustible", [
             'fecha_carga' => '2026-12-20 08:00:00',
             'litros' => 60,
+            'costo_total' => 66000,
             'horometro_registro' => 99,
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('horometro_registro');
@@ -88,6 +89,7 @@ class CargaCombustibleControllerTest extends TestCase
         $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/cargas-combustible", [
             'fecha_carga' => '2026-12-21 08:00:00',
             'litros' => 80,
+            'costo_total' => 88000,
             'horometro_registro' => 235,
         ])->assertCreated();
 
@@ -107,6 +109,7 @@ class CargaCombustibleControllerTest extends TestCase
         $this->withToken($token)->postJson("/api/equipos/{$equipo->id}/cargas-combustible", [
             'fecha_carga' => '2026-12-21 08:00:00',
             'litros' => 80,
+            'costo_total' => 88000,
             'horometro_registro' => 235,
         ])->assertCreated();
 

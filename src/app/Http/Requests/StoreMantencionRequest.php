@@ -16,13 +16,13 @@ class StoreMantencionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'tipo' => ['sometimes', Rule::in(['preventiva', 'correctiva'])],
+            'tipo' => ['required', Rule::in(['preventiva', 'correctiva'])],
             'estado' => ['sometimes', Rule::in(['programada', 'en_proceso'])],
-            'horometro_programado' => ['nullable', 'numeric', 'min:0'],
+            'horometro_programado' => ['required', 'numeric', 'min:0'],
             'horometro_realizado' => ['nullable', 'numeric', 'min:0'],
-            'fecha_programada' => ['nullable', 'date'],
-            'costo' => ['nullable', 'numeric', 'min:0'],
-            'detalle' => ['nullable', 'string'],
+            'fecha_programada' => ['required', 'date'],
+            'costo' => ['required', 'numeric', 'min:0'],
+            'detalle' => ['required', 'string'],
         ];
     }
 }

@@ -77,7 +77,7 @@ El recurso incluye `horas_desde_ultima_mantencion`, `horas_restantes_mantencion`
 
 ### Cargas de combustible
 
-`POST /equipos/{id}/cargas-combustible` registra una carga y actualiza el horómetro del equipo. `fecha_carga`, `litros` y `horometro_registro` son obligatorios; `costo_total` y `observaciones` son opcionales.
+`POST /equipos/{id}/cargas-combustible` registra una carga y actualiza el horómetro del equipo. `fecha_carga`, `litros`, `costo_total` (CLP) y `horometro_registro` son obligatorios; `observaciones` es opcional.
 
 ```bash
 curl -sS "$API/equipos/1/cargas-combustible" -X POST \
@@ -89,7 +89,7 @@ El JSON resultante incluye `consumo_litros_hora`; es `null` si no existe una car
 
 ### Mantenciones
 
-`GET /equipos/{id}/mantenciones` lista mantenciones del equipo. `POST /equipos/{id}/mantenciones` crea una mantención (por defecto preventiva y programada). `PATCH /mantenciones/{id}` actualiza su estado y datos de ejecución. Al crear, `horometro_realizado` es opcional: si es menor que el horómetro actual se responde `422`; si es mayor, se guarda y actualiza el horómetro del equipo dentro de la transacción.
+`GET /equipos/{id}/mantenciones` lista mantenciones del equipo. `POST /equipos/{id}/mantenciones` crea una mantención; exige `tipo`, `horometro_programado`, `fecha_programada`, `costo` (CLP) y `detalle`. `PATCH /mantenciones/{id}` actualiza su estado y datos de ejecución. `horometro_realizado` es opcional al crear: si es menor que el horómetro actual se responde `422`; si es mayor, se guarda y actualiza el equipo dentro de la transacción. La misma validación aplica al editar.
 
 ```bash
 curl -sS "$API/equipos/1/mantenciones" -X POST \
@@ -152,7 +152,7 @@ Los elementos de `equipos` en ambas alertas usan el mismo esquema del recurso de
 
 - **Transacciones y bloqueo:** registrar combustible bloquea la fila del equipo durante la validación del horómetro, el alta de la carga, la actualización del horómetro y la posible generación de mantención. Esto evita que dos registros simultáneos validen contra el mismo horómetro anterior, a costa de mantener el bloqueo de esa fila hasta completar la operación. Completar mantención también se ejecuta en una transacción con bloqueo de las filas relacionadas.
 - **Consumo L/h:** se calcula como litros de la carga actual divididos por la diferencia entre su horómetro y el de la carga previa inmediata con horómetro menor. Se redondea a dos decimales; la primera carga no tiene una base de comparación y devuelve `null`. Es una estimación por intervalo, no telemetría de consumo instantáneo.
-- **Mantención preventiva automática:** al registrar combustible, el cálculo usa el horómetro actualizado y el último horómetro de mantención. Con 20 horas o menos restantes la alerta es `proxima`; con cero o menos, `vencida`. En esos casos se crea una mantención preventiva programada en el horómetro del siguiente intervalo, siempre que no exista otra preventiva en estado `programada` o `en_proceso`. Esto mantiene un solo pendiente abierto por equipo y no duplica registros en cargas posteriores.
+- **Mantención preventiva automática:** al registrar combustible, el cálculo usa el horómetro actualizado y el último horómetro de mantención. Con 20 horas o menos restantes la alerta es `proxima`; con cero o menos, `vencida`. En esos casos se crea una mantención preventiva programada en el horómetro del siguiente intervalo, siempre que no exista otra preventiva en estado `programada` o `en_proceso`. Esto mantiene un solo pendiente abierto por equipo y no duplica registros en cargas posteriores. Su costo queda nulo hasta que se conozca el gasto real; el alta manual sí requiere costo.
 - **Reporte por rango:** el combustible se filtra por `fecha_carga`; mantenciones se imputan por fecha realizada, programada o creación. El rendimiento pondera los litros por las horas observables entre cargas consecutivas; así las cargas iniciales sin horómetro previo no inventan consumo.
 - **Preventiva requerida:** el endpoint usa el umbral estricto `horometro_actual - ultimo_horometro_mantencion > 250`; exactamente 250 horas todavía no aparece en esa lista.
 
