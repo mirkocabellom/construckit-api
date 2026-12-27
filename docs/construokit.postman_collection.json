@@ -2,14 +2,21 @@
   "info": {
     "_postman_id": "d327aa83-d931-4f08-8cd0-5f9f487eae29",
     "name": "Construokit API",
-    "description": "Colección de operaciones principales. Configura baseUrl y ejecuta Login; el token se guarda automáticamente para las rutas protegidas.",
+    "description": "Colección de operaciones principales. Configura baseUrl, loginEmail y loginPassword; ejecuta Login y el token se guarda automáticamente para las rutas protegidas.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8000/api" },
     { "key": "token", "value": "" },
+    { "key": "loginEmail", "value": "operaciones@construckit.test" },
+    { "key": "loginPassword", "value": "password" },
     { "key": "equipoId", "value": "1" },
-    { "key": "mantencionId", "value": "1" }
+    { "key": "mantencionId", "value": "1" },
+    { "key": "horometroActual", "value": "1200" },
+    { "key": "horometroCarga", "value": "" },
+    { "key": "horometroMantencionProgramado", "value": "" },
+    { "key": "horometroMantencionRealizado", "value": "" },
+    { "key": "horometroRealizadoCierre", "value": "" }
   ],
   "item": [
     {
@@ -23,16 +30,39 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "const body = pm.response.json();",
-                  "if (body.data && body.data.token) { pm.collectionVariables.set('token', body.data.token); }"
+                  "if (pm.response.code === 200) {",
+                  "  try {",
+                  "    const body = pm.response.json();",
+                  "    const token = body?.data?.token;",
+                  "    if (typeof token === 'string' && token.trim() !== '') {",
+                  "      pm.collectionVariables.set('token', token);",
+                  "    } else {",
+                  "      pm.collectionVariables.unset('token');",
+                  "      console.warn('Login no devolvió un token válido.');",
+                  "    }",
+                  "  } catch (error) {",
+                  "    pm.collectionVariables.unset('token');",
+                  "    console.warn('La respuesta de Login no contiene JSON válido.', error);",
+                  "  }",
+                  "} else {",
+                  "  pm.collectionVariables.unset('token');",
+                  "  console.warn('Login respondió con HTTP ' + pm.response.code);",
+                  "}"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operaciones@construckit.test\",\n  \"password\": \"password\"\n}", "options": { "raw": { "language": "json" } } },
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
             "url": "{{baseUrl}}/auth/login"
           }
         },
@@ -40,62 +70,113 @@
           "name": "Usuario autenticado",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
             "url": "{{baseUrl}}/auth/me"
-          }
-        },
-        {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{baseUrl}}/auth/logout"
           }
         }
       ]
     },
     {
-      "name": "Equipos y reportes",
+      "name": "Equipos",
       "item": [
         {
           "name": "Listar equipos",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
             "url": "{{baseUrl}}/equipos?per_page=15"
           }
         },
         {
           "name": "Crear equipo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('codigoEquipo', 'EXC-' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  try {",
+                  "    const body = pm.response.json();",
+                  "    if (body?.data?.id !== undefined && body?.data?.id !== null) {",
+                  "      pm.collectionVariables.set('equipoId', String(body.data.id));",
+                  "      const meter = Number(body.data.horometro_actual);",
+                  "      pm.collectionVariables.set('horometroActual', String(Number.isFinite(meter) ? meter : 1200));",
+                  "    } else {",
+                  "      pm.collectionVariables.unset('equipoId');",
+                  "      pm.collectionVariables.unset('horometroActual');",
+                  "      console.warn('Crear equipo no devolvió un identificador.');",
+                  "    }",
+                  "  } catch (error) {",
+                  "    pm.collectionVariables.unset('equipoId');",
+                  "    pm.collectionVariables.unset('horometroActual');",
+                  "    console.warn('La respuesta de Crear equipo no contiene JSON válido.', error);",
+                  "  }",
+                  "} else {",
+                  "  pm.collectionVariables.unset('equipoId');",
+                  "  pm.collectionVariables.unset('horometroActual');",
+                  "  console.warn('Crear equipo respondió con HTTP ' + pm.response.code);",
+                  "}"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"EXC-010\",\n  \"patente\": \"AB-CD-12\",\n  \"nombre\": \"Excavadora de apoyo\",\n  \"tipo\": \"excavadora\",\n  \"marca\": \"CAT\",\n  \"modelo\": \"320\",\n  \"horometro_actual\": 1200,\n  \"intervalo_mantencion_horas\": 250,\n  \"ultimo_horometro_mantencion\": 1100,\n  \"estado\": \"operativo\"\n}", "options": { "raw": { "language": "json" } } },
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"{{codigoEquipo}}\",\n  \"patente\": \"AB-CD-12\",\n  \"nombre\": \"Excavadora de apoyo\",\n  \"tipo\": \"excavadora\",\n  \"marca\": \"CAT\",\n  \"modelo\": \"320\",\n  \"horometro_actual\": 1200,\n  \"intervalo_mantencion_horas\": 250,\n  \"ultimo_horometro_mantencion\": 900,\n  \"estado\": \"operativo\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
             "url": "{{baseUrl}}/equipos"
           }
         },
         {
-          "name": "Equipos que requieren mantención preventiva",
+          "name": "Consultar equipo",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{baseUrl}}/equipos/mantencion-preventiva"
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/equipos/{{equipoId}}"
           }
         },
         {
-          "name": "Reporte de equipo por rango",
+          "name": "Editar equipo",
           "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{baseUrl}}/equipos/{{equipoId}}/reporte?desde=2026-12-01&hasta=2026-12-31"
-          }
-        },
-        {
-          "name": "Resumen de flota",
-          "request": {
-            "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{baseUrl}}/flota/resumen"
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Excavadora de apoyo actualizada\",\n  \"estado\": \"operativo\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/equipos/{{equipoId}}"
           }
         }
       ]
@@ -107,36 +188,228 @@
           "name": "Registrar carga de combustible",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"fecha_carga\": \"2026-12-24 08:15:00\",\n  \"litros\": 165,\n  \"costo_total\": 181500,\n  \"horometro_registro\": 1842.5,\n  \"observaciones\": \"Turno mañana\"\n}", "options": { "raw": { "language": "json" } } },
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fecha_carga\": \"2026-12-24 08:15:00\",\n  \"litros\": 165,\n  \"costo_total\": 181500,\n  \"horometro_registro\": {{horometroCarga}},\n  \"observaciones\": \"Turno mañana\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
             "url": "{{baseUrl}}/equipos/{{equipoId}}/cargas-combustible"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const storedMeter = Number(pm.collectionVariables.get('horometroActual'));",
+                  "const currentMeter = Number.isFinite(storedMeter) && storedMeter >= 0 ? storedMeter : 1200;",
+                  "const fuelMeter = Math.max(currentMeter, 1200) + 50;",
+                  "pm.collectionVariables.set('horometroCarga', String(fuelMeter));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  try {",
+                  "    const body = pm.response.json();",
+                  "    const meter = Number(body?.data?.horometro_registro);",
+                  "    if (Number.isFinite(meter)) pm.collectionVariables.set('horometroActual', String(meter));",
+                  "  } catch (error) {",
+                  "    console.warn('La respuesta de Registrar carga de combustible no contiene JSON válido.', error);",
+                  "  }",
+                  "} else {",
+                  "  console.warn('Registrar carga de combustible respondió con HTTP ' + pm.response.code);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear mantención",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const storedMeter = Number(pm.collectionVariables.get('horometroActual'));",
+                  "const currentMeter = Number.isFinite(storedMeter) && storedMeter >= 0 ? storedMeter : 1200;",
+                  "const realizedMeter = Math.max(currentMeter, 1200) + 10;",
+                  "const scheduledMeter = realizedMeter + 40;",
+                  "pm.collectionVariables.set('horometroMantencionRealizado', String(realizedMeter));",
+                  "pm.collectionVariables.set('horometroMantencionProgramado', String(scheduledMeter));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  try {",
+                  "    const body = pm.response.json();",
+                  "    if (body?.data?.id !== undefined && body?.data?.id !== null) {",
+                  "      pm.collectionVariables.set('mantencionId', String(body.data.id));",
+                  "    } else {",
+                  "      pm.collectionVariables.unset('mantencionId');",
+                  "      console.warn('Crear mantención no devolvió un identificador.');",
+                  "    }",
+                  "    const meter = Number(body?.data?.horometro_realizado);",
+                  "    if (Number.isFinite(meter)) pm.collectionVariables.set('horometroActual', String(meter));",
+                  "  } catch (error) {",
+                  "    pm.collectionVariables.unset('mantencionId');",
+                  "    console.warn('La respuesta de Crear mantención no contiene JSON válido.', error);",
+                  "  }",
+                  "} else {",
+                  "  pm.collectionVariables.unset('mantencionId');",
+                  "  console.warn('Crear mantención respondió con HTTP ' + pm.response.code);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tipo\": \"preventiva\",\n  \"estado\": \"en_proceso\",\n  \"horometro_programado\": {{horometroMantencionProgramado}},\n  \"horometro_realizado\": {{horometroMantencionRealizado}},\n  \"fecha_programada\": \"2026-12-25 09:00:00\",\n  \"costo\": 25000,\n  \"detalle\": \"Inspección preventiva\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/equipos/{{equipoId}}/mantenciones"
           }
         },
         {
           "name": "Listar mantenciones de equipo",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
             "url": "{{baseUrl}}/equipos/{{equipoId}}/mantenciones"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reportes y alertas",
+      "item": [
+        {
+          "name": "Equipos que requieren mantención preventiva",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/equipos/mantencion-preventiva"
           }
         },
         {
-          "name": "Crear mantención",
+          "name": "Reporte de equipo por rango",
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"tipo\": \"preventiva\",\n  \"estado\": \"en_proceso\",\n  \"horometro_programado\": 1900,\n  \"horometro_realizado\": 1850,\n  \"costo\": 25000,\n  \"detalle\": \"Inspección preventiva\"\n}", "options": { "raw": { "language": "json" } } },
-            "url": "{{baseUrl}}/equipos/{{equipoId}}/mantenciones"
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/equipos/{{equipoId}}/reporte?desde=2026-12-01&hasta=2026-12-31"
           }
         },
+        {
+          "name": "Resumen de flota",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/flota/resumen"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cierre de sesión y limpieza",
+      "item": [
         {
           "name": "Completar mantención",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"completada\",\n  \"horometro_realizado\": 1500,\n  \"costo\": 25000\n}", "options": { "raw": { "language": "json" } } },
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"completada\",\n  \"horometro_realizado\": {{horometroRealizadoCierre}},\n  \"costo\": 25000\n}",
+              "options": { "raw": { "language": "json" } }
+            },
             "url": "{{baseUrl}}/mantenciones/{{mantencionId}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const storedMeter = Number(pm.collectionVariables.get('horometroActual'));",
+                  "const currentMeter = Number.isFinite(storedMeter) && storedMeter >= 0 ? storedMeter : 1200;",
+                  "pm.collectionVariables.set('horometroRealizadoCierre', String(Math.max(currentMeter, 1200)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar equipo (borrado lógico)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/equipos/{{equipoId}}"
           }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{baseUrl}}/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset('token');"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
