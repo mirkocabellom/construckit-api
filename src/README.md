@@ -201,8 +201,10 @@ Los elementos de `equipos` en ambas alertas usan el mismo esquema del recurso de
 
 ## Pruebas
 
-La configuración PHPUnit usa SQLite en memoria. La clase base de pruebas genera una clave efímera al iniciar cada caso, por lo que el suite no necesita una `APP_KEY` fija en `phpunit.xml` ni una clave de `.env`.
+La aplicación y el flujo de Docker Compose usan MySQL 8.0. Ejecuta la suite desde la raíz del repositorio:
 
 ```bash
 docker compose exec app php artisan test
 ```
+
+Si corres la suite fuera de Docker, puede apoyarse en el `DB_CONNECTION` configurado en `src/phpunit.xml`. La clase base de pruebas genera una `APP_KEY` efímera para cada caso.
