@@ -122,6 +122,10 @@ curl -sS "$API/equipos/1/reporte?desde=2026-12-01&hasta=2026-12-31" \
 
 El rendimiento es litros de cargas con intervalo observable divididos por las horas entre sus horómetros y el registro previo. Devuelve `null` cuando el rango no tiene un intervalo comparable.
 
+### Vista opcional de reportes
+
+Con la aplicación levantada, abre `http://localhost:8000/reportes`. Es una vista web mínima, opcional y de solo lectura que consume los endpoints existentes; usa Bootstrap 5 y jQuery desde CDN.
+
 ### Resumen de flota
 
 `GET /flota/resumen` devuelve totales de equipos agrupados por estado, totales de cargas, litros y costo acumulados, y conteo más detalle de equipos con mantención próxima o vencida.
