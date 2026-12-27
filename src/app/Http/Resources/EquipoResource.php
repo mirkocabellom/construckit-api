@@ -22,6 +22,7 @@ class EquipoResource extends JsonResource
         return [
             'id' => $this->id,
             'codigo' => $this->codigo,
+            'patente' => $this->patente,
             'nombre' => $this->nombre,
             'tipo' => $this->tipo,
             'marca' => $this->marca,

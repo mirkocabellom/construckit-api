@@ -21,6 +21,7 @@ class UpdateEquipoRequest extends FormRequest
 
         return [
             'codigo' => ['sometimes', 'required', 'string', 'max:50', Rule::unique('equipos', 'codigo')->ignore($equipo->getKey())],
+            'patente' => ['sometimes', 'nullable', 'string', 'max:20'],
             'nombre' => ['sometimes', 'required', 'string', 'max:120'],
             'tipo' => ['sometimes', 'required', 'string', 'max:60'],
             'marca' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -29,7 +30,7 @@ class UpdateEquipoRequest extends FormRequest
             'horometro_actual' => ['sometimes', 'numeric', 'min:0'],
             'intervalo_mantencion_horas' => ['sometimes', 'numeric', 'gt:0'],
             'ultimo_horometro_mantencion' => ['sometimes', 'numeric', 'min:0'],
-            'estado' => ['sometimes', 'string', 'max:30'],
+            'estado' => ['sometimes', Rule::in(['operativo', 'en_mantencion', 'fuera_de_servicio'])],
         ];
     }
 }

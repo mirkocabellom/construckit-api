@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class MantencionController extends Controller
 {
@@ -23,7 +24,35 @@ class MantencionController extends Controller
 
     public function store(StoreMantencionRequest $request, Equipo $equipo): JsonResponse
     {
-        $mantencion = $equipo->mantenciones()->create($request->validated());
+        $attributes = $request->validated();
+        $mantencion = DB::transaction(function () use ($attributes, $equipo): Mantencion {
+            $equipoBloqueado = Equipo::query()->lockForUpdate()->find($equipo->getKey());
+
+            if ($equipoBloqueado === null) {
+                throw (new ModelNotFoundException)->setModel(Equipo::class, [$equipo->getKey()]);
+            }
+
+            $horometroRealizado = isset($attributes['horometro_realizado'])
+                ? (float) $attributes['horometro_realizado']
+                : null;
+
+            if ($horometroRealizado !== null && $horometroRealizado < (float) $equipoBloqueado->horometro_actual) {
+                throw ValidationException::withMessages([
+                    'horometro_realizado' => [
+                        'El horómetro de la mantención no puede ser menor que el horómetro actual del equipo.',
+                    ],
+                ]);
+            }
+
+            $mantencion = $equipoBloqueado->mantenciones()->create($attributes);
+
+            if ($horometroRealizado !== null && $horometroRealizado > (float) $equipoBloqueado->horometro_actual) {
+                $equipoBloqueado->horometro_actual = $horometroRealizado;
+                $equipoBloqueado->save();
+            }
+
+            return $mantencion;
+        });
 
         return (new MantencionResource($mantencion))
             ->response()
@@ -56,6 +85,22 @@ class MantencionController extends Controller
             if ($lockedMantencion->estado === 'completada') {
                 $lockedMantencion->horometro_realizado ??= $equipo->horometro_actual;
                 $lockedMantencion->fecha_realizada ??= now();
+            }
+
+            $horometroRealizado = $lockedMantencion->horometro_realizado;
+            if ($horometroRealizado !== null && (float) $horometroRealizado < (float) $equipo->horometro_actual) {
+                throw ValidationException::withMessages([
+                    'horometro_realizado' => [
+                        'El horómetro de la mantención no puede ser menor que el horómetro actual del equipo.',
+                    ],
+                ]);
+            }
+
+            if ($horometroRealizado !== null && (float) $horometroRealizado > (float) $equipo->horometro_actual) {
+                $equipo->horometro_actual = $horometroRealizado;
+            }
+
+            if ($lockedMantencion->estado === 'completada') {
                 $lockedMantencion->save();
 
                 if ($lockedMantencion->tipo === 'preventiva') {
@@ -63,6 +108,9 @@ class MantencionController extends Controller
                     if ($equipo->estado === 'en_mantencion') {
                         $equipo->estado = 'operativo';
                     }
+                }
+
+                if ($equipo->isDirty()) {
                     $equipo->save();
                 }
 
@@ -70,6 +118,9 @@ class MantencionController extends Controller
             }
 
             $lockedMantencion->save();
+            if ($equipo->isDirty()) {
+                $equipo->save();
+            }
 
             return $lockedMantencion->refresh();
         });

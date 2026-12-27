@@ -1,0 +1,144 @@
+{
+  "info": {
+    "_postman_id": "d327aa83-d931-4f08-8cd0-5f9f487eae29",
+    "name": "Construokit API",
+    "description": "Colección de operaciones principales. Configura baseUrl y ejecuta Login; el token se guarda automáticamente para las rutas protegidas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8000/api" },
+    { "key": "token", "value": "" },
+    { "key": "equipoId", "value": "1" },
+    { "key": "mantencionId", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "Autenticación",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.token) { pm.collectionVariables.set('token', body.data.token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"operaciones@construckit.test\",\n  \"password\": \"password\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/auth/login"
+          }
+        },
+        {
+          "name": "Usuario autenticado",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Equipos y reportes",
+      "item": [
+        {
+          "name": "Listar equipos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/equipos?per_page=15"
+          }
+        },
+        {
+          "name": "Crear equipo",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"codigo\": \"EXC-010\",\n  \"patente\": \"AB-CD-12\",\n  \"nombre\": \"Excavadora de apoyo\",\n  \"tipo\": \"excavadora\",\n  \"marca\": \"CAT\",\n  \"modelo\": \"320\",\n  \"horometro_actual\": 1200,\n  \"intervalo_mantencion_horas\": 250,\n  \"ultimo_horometro_mantencion\": 1100,\n  \"estado\": \"operativo\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/equipos"
+          }
+        },
+        {
+          "name": "Equipos que requieren mantención preventiva",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/equipos/mantencion-preventiva"
+          }
+        },
+        {
+          "name": "Reporte de equipo por rango",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/equipos/{{equipoId}}/reporte?desde=2026-12-01&hasta=2026-12-31"
+          }
+        },
+        {
+          "name": "Resumen de flota",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/flota/resumen"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Combustible y mantenciones",
+      "item": [
+        {
+          "name": "Registrar carga de combustible",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fecha_carga\": \"2026-12-24 08:15:00\",\n  \"litros\": 165,\n  \"costo_total\": 181500,\n  \"horometro_registro\": 1842.5,\n  \"observaciones\": \"Turno mañana\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/equipos/{{equipoId}}/cargas-combustible"
+          }
+        },
+        {
+          "name": "Listar mantenciones de equipo",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/equipos/{{equipoId}}/mantenciones"
+          }
+        },
+        {
+          "name": "Crear mantención",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tipo\": \"preventiva\",\n  \"estado\": \"en_proceso\",\n  \"horometro_programado\": 1900,\n  \"horometro_realizado\": 1850,\n  \"costo\": 25000,\n  \"detalle\": \"Inspección preventiva\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/equipos/{{equipoId}}/mantenciones"
+          }
+        },
+        {
+          "name": "Completar mantención",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"estado\": \"completada\",\n  \"horometro_realizado\": 1500,\n  \"costo\": 25000\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/mantenciones/{{mantencionId}}"
+          }
+        }
+      ]
+    }
+  ]
+}

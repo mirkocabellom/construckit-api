@@ -15,6 +15,7 @@ class Equipo extends Model
 
     protected $fillable = [
         'codigo',
+        'patente',
         'nombre',
         'tipo',
         'marca',

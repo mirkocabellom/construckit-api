@@ -28,15 +28,42 @@ class MantencionControllerTest extends TestCase
 
         $this->withToken($token)->patchJson("/api/mantenciones/{$mantencion->id}", [
             'estado' => 'completada',
-            'horometro_realizado' => 1230,
+            'horometro_realizado' => 1240,
         ])->assertOk()
             ->assertJsonPath('data.estado', 'completada')
-            ->assertJsonPath('data.horometro_realizado', 1230);
+            ->assertJsonPath('data.horometro_realizado', 1240);
 
         $this->assertDatabaseHas('equipos', [
             'id' => $equipo->id,
-            'ultimo_horometro_mantencion' => 1230.0,
+            'horometro_actual' => 1240.0,
+            'ultimo_horometro_mantencion' => 1240.0,
             'estado' => 'operativo',
+        ]);
+    }
+
+    public function test_updating_maintenance_rejects_a_horometer_below_the_equipment_current_value(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('feature-test')->plainTextToken;
+        $equipo = Equipo::factory()->create(['horometro_actual' => 1234.5]);
+        $mantencion = Mantencion::factory()->for($equipo)->create([
+            'estado' => 'en_proceso',
+            'horometro_realizado' => null,
+        ]);
+
+        $this->withToken($token)->patchJson("/api/mantenciones/{$mantencion->id}", [
+            'horometro_realizado' => 1200,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('horometro_realizado');
+
+        $this->assertDatabaseHas('equipos', [
+            'id' => $equipo->id,
+            'horometro_actual' => 1234.5,
+        ]);
+        $this->assertDatabaseHas('mantenciones', [
+            'id' => $mantencion->id,
+            'horometro_realizado' => null,
+            'estado' => 'en_proceso',
         ]);
     }
 

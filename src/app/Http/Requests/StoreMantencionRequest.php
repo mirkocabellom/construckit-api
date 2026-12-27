@@ -19,6 +19,7 @@ class StoreMantencionRequest extends FormRequest
             'tipo' => ['sometimes', Rule::in(['preventiva', 'correctiva'])],
             'estado' => ['sometimes', Rule::in(['programada', 'en_proceso'])],
             'horometro_programado' => ['nullable', 'numeric', 'min:0'],
+            'horometro_realizado' => ['nullable', 'numeric', 'min:0'],
             'fecha_programada' => ['nullable', 'date'],
             'costo' => ['nullable', 'numeric', 'min:0'],
             'detalle' => ['nullable', 'string'],

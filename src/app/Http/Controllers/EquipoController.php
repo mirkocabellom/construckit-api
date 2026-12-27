@@ -34,6 +34,16 @@ class EquipoController extends Controller
         );
     }
 
+    public function requierenMantencionPreventiva(): AnonymousResourceCollection
+    {
+        return EquipoResource::collection(
+            Equipo::query()
+                ->whereRaw('horometro_actual > ultimo_horometro_mantencion + 250')
+                ->orderBy('id')
+                ->paginate(15),
+        );
+    }
+
     public function store(StoreEquipoRequest $request): JsonResponse
     {
         $equipo = Equipo::query()->create($request->validated());

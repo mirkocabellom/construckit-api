@@ -23,6 +23,7 @@ class EquipoControllerTest extends TestCase
 
         $created = $this->withToken($token)->postJson('/api/equipos', [
             'codigo' => 'EQ-API-1',
+            'patente' => 'AB-CD-12',
             'nombre' => 'Excavadora API',
             'tipo' => 'excavadora',
             'marca' => 'CAT',
@@ -33,6 +34,7 @@ class EquipoControllerTest extends TestCase
 
         $created->assertCreated()
             ->assertJsonPath('data.codigo', 'EQ-API-1')
+            ->assertJsonPath('data.patente', 'AB-CD-12')
             ->assertJsonPath('data.horas_desde_ultima_mantencion', 230)
             ->assertJsonPath('data.horas_restantes_mantencion', 20)
             ->assertJsonPath('data.alerta_mantencion', 'proxima');
@@ -79,5 +81,30 @@ class EquipoControllerTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.codigo', 'CAT-EX-01');
+    }
+
+    public function test_equipo_state_must_be_one_of_the_supported_values(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('feature-test')->plainTextToken;
+
+        $this->withToken($token)->postJson('/api/equipos', [
+            'codigo' => 'EQ-INVALID-STATE',
+            'nombre' => 'Equipo con estado inválido',
+            'tipo' => 'excavadora',
+            'estado' => 'detenido',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('estado');
+
+        $equipo = Equipo::factory()->create(['estado' => 'operativo']);
+        $this->withToken($token)->patchJson("/api/equipos/{$equipo->id}", [
+            'estado' => 'detenido',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('estado');
+
+        $this->assertDatabaseHas('equipos', [
+            'id' => $equipo->id,
+            'estado' => 'operativo',
+        ]);
     }
 }
