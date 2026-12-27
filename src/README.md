@@ -162,7 +162,7 @@ Los elementos de `equipos` en ambas alertas usan el mismo esquema del recurso de
 
 ## Alcance pendiente
 
-- **Interfaz web o móvil:** quedó fuera porque el alcance obligatorio evalúa la API y la interfaz era opcional; concentré el tiempo en operaciones, validaciones y pruebas.
+- **Interfaz web/móvil completa:** implementé la vista opcional y de solo lectura `/reportes` para consultar reportes y preventivas. Quedó fuera una aplicación completa de administración de equipos, combustible y mantenciones porque la prueba prioriza la API y no exige flujos de escritura en la interfaz.
 - **Notificaciones por correo o push:** quedaron fuera porque no se especificaron reglas de aviso, destinatarios ni canal; sumarían colas e integración externa sin ser necesarias para consultar las alertas.
 - **Permisos por rol y separación por empresa:** quedaron fuera porque la prueba solo pide autenticación simple y no define roles, usuarios operativos ni aislamiento multiempresa.
 - **Exportación CSV/PDF y gráficos:** quedaron fuera porque el contrato solicitado es un reporte JSON agregado; esos formatos requieren decisiones de presentación y descarga adicionales.

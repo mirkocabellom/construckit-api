@@ -23,7 +23,7 @@ docker compose exec app php artisan migrate --seed
 
 La API queda disponible en `http://localhost:8000/api`. Compose configura la conexión MySQL del contenedor `app`. El seeder crea datos de ejemplo y el usuario:
 
-La colección lista para importar está en [`docs/construokit.postman_collection.json`](docs/construokit.postman_collection.json). Configura `baseUrl` si el host cambia; el request Login guarda el token en la colección.
+La colección lista para importar está en [`docs/construokit.postman_collection.json`](docs/construokit.postman_collection.json). Incluye `baseUrl`, credenciales de prueba (`loginEmail`/`loginPassword`) y scripts que encadenan `token`, `equipoId`, `mantencionId` y horómetros para ejecutar el Runner completo; para repetir corridas desde cero puedes usar `php artisan migrate:fresh --seed`.
 
 ```text
 email: operaciones@construckit.test
@@ -162,7 +162,7 @@ Los elementos de `equipos` en ambas alertas usan el mismo esquema del recurso de
 
 ## Alcance pendiente
 
-- **Interfaz web o móvil:** quedó fuera porque el alcance obligatorio evalúa la API y la interfaz era opcional; concentré el tiempo en operaciones, validaciones y pruebas.
+- **Interfaz web/móvil completa:** implementé la vista opcional y de solo lectura `/reportes` para consultar reportes y preventivas. Quedó fuera una aplicación completa de administración de equipos, combustible y mantenciones porque la prueba prioriza la API y no exige flujos de escritura en la interfaz.
 - **Notificaciones por correo o push:** quedaron fuera porque no se especificaron reglas de aviso, destinatarios ni canal; sumarían colas e integración externa sin ser necesarias para consultar las alertas.
 - **Permisos por rol y separación por empresa:** quedaron fuera porque la prueba solo pide autenticación simple y no define roles, usuarios operativos ni aislamiento multiempresa.
 - **Exportación CSV/PDF y gráficos:** quedaron fuera porque el contrato solicitado es un reporte JSON agregado; esos formatos requieren decisiones de presentación y descarga adicionales.
